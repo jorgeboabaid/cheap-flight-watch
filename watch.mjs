@@ -5,6 +5,7 @@
 //        node watch.mjs --dry-run       shows matches without saving anything
 //        node watch.mjs --price 900     same search with another price limit
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { entryStop, isTooShort, shouldShow, windows } from "./rules.mjs";
 
 const DIR = import.meta.dirname;
 const cfg = JSON.parse(readFileSync(`${DIR}/config.json`, "utf8"));
@@ -16,8 +17,6 @@ const STATE = `${DIR}/state.json`;
 
 const pause = (seconds) => new Promise((r) => setTimeout(r, seconds * 1000));
 const transferCost = (origin) => (cfg.transfer_cost_eur || {})[origin] || 0;
-const ddmmyyyy = (d) =>
-  `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
 
 async function kiwi(search) {
   const res = await fetch("https://mcp.kiwi.com", {
@@ -51,34 +50,9 @@ async function kiwiSpaced(search) {
   }
 }
 
-// First stop inside the destination country, where you clear immigration and may recheck bags.
-// Returns null when the flight goes straight to the destination.
-function entryStop(leg) {
-  const s = leg.segments;
-  for (let i = 0; i < s.length - 1; i++) {
-    if (s[i].toCountry === cfg.entry_country) {
-      return { minutes: (new Date(s[i + 1].departureTime) - new Date(s[i].arrivalTime)) / 60000, city: s[i].toCity };
-    }
-  }
-  return null;
-}
-
-// Departure dates split into 15-day windows.
-function windows() {
-  const out = [];
-  const today = new Date();
-  const end = new Date(today.getFullYear(), today.getMonth() + cfg.months_ahead, today.getDate());
-  let from = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
-  while (from < end) {
-    out.push([ddmmyyyy(from), ddmmyyyy(new Date(from.getFullYear(), from.getMonth(), from.getDate() + 14))]);
-    from = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 15);
-  }
-  return out;
-}
-
 const state = existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : { seen: {} };
 const found = new Map();
-const searches = cfg.origins.flatMap((origin) => windows().map(([from, to]) => [origin, from, to]));
+const searches = cfg.origins.flatMap((origin) => windows(new Date(), cfg.months_ahead).map(([from, to]) => [origin, from, to]));
 let errors = 0;
 
 for (const [origin, from, to] of searches) {
@@ -100,10 +74,10 @@ for (const [origin, from, to] of searches) {
     });
     for (const it of r.itineraries || []) {
       if (it.price > limit) continue;
-      const stop = entryStop(it.outbound);
-      if (stop && stop.minutes < cfg.min_entry_stop_minutes) continue;
+      const stop = entryStop(it.outbound, cfg.entry_country);
+      if (isTooShort(stop, cfg.min_entry_stop_minutes)) continue;
       const { outbound, inbound } = it;
-      const key = `${outbound.departureTime.slice(0, 16)}|${inbound.departureTime.slice(0, 16)}|${outbound.route.join("-")}`;
+      const key = `${outbound.departureTime.slice(0, 16)}|${inbound.departureTime.slice(0, 16)}|${outbound.route.join("-")}|${inbound.route.join("-")}`;
       if (found.has(key) && found.get(key).price <= it.price) continue;
       found.set(key, {
         key,
@@ -125,10 +99,7 @@ for (const [origin, from, to] of searches) {
 
 const now = Date.now();
 const matches = [...found.values()].sort((a, b) => a.total - b.total);
-const fresh = matches.filter((f) => {
-  const before = state.seen[f.key];
-  return !before || f.price < before.price || now - before.at > cfg.repeat_after_days * 86400000;
-});
+const fresh = matches.filter((f) => shouldShow(f, state.seen[f.key], now, cfg.repeat_after_days));
 for (const f of fresh) {
   console.log(`${f.price} EUR (${f.total} with transfer) | ${f.dates} | ${f.airlines} | ${f.route} | ${f.stop}\n  ${f.link}`);
 }

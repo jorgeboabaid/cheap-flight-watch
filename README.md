@@ -21,6 +21,15 @@ node watch.mjs --dry-run
 
 Edit `config.json` first. The values there are an example. A normal run, without `--dry-run`, saves what it showed in `state.json` so it does not repeat itself. I run mine twice a day from a scheduler.
 
+Lines from a run on 23 December 2026, with the limit set to 800 euros and the booking links cut:
+
+```
+655 EUR (655 with transfer) | 2027-03-01 to 2027-03-18 | Iberia Airlines | LIS > MAD > GRU | no stop in the entry country
+708 EUR (708 with transfer) | 2027-03-06 to 2027-03-23 | Air Europa | LIS > MAD > GRU | no stop in the entry country
+```
+
+`node --test` checks the rules for stops, dates and repeats without going online.
+
 ## Limits
 
 Prices come from Kiwi.com's public MCP server. It blocks fast requests, so searches are spaced out and a full run takes a few minutes. Check the final price and the luggage rules on the booking page before you pay.

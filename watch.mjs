@@ -1,4 +1,5 @@
-// Looks for cheap return flights and prints only what is new or cheaper than last time.
+// Looks for cheap return flights and prints what is new or cheaper than last time.
+// Old matches come back after repeat_after_days, set in config.json.
 // Prices come from Kiwi.com's public MCP server (mcp.kiwi.com), which needs no account.
 // Usage: node watch.mjs                 normal run, remembers what it has shown
 //        node watch.mjs --dry-run       shows matches without saving anything

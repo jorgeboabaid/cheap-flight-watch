@@ -1,5 +1,7 @@
 # Cheap flight watch
 
+[![Tests](https://github.com/jorgeboabaid/cheap-flight-watch/actions/workflows/test.yml/badge.svg)](https://github.com/jorgeboabaid/cheap-flight-watch/actions/workflows/test.yml)
+
 A script that looks for cheap return flights over the next months and shows what is new or got cheaper since the last run. It reminds you of an old match after a week, or the number of days you choose.
 
 I wrote it for trips between Europe and Brazil. Search sites kept showing tickets I would not buy: two separate bookings, or 50 minutes to clear immigration and catch the next flight. The script drops those.

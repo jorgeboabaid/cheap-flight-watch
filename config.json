@@ -1,0 +1,13 @@
+{
+  "origins": ["LIS", "MAD"],
+  "transfer_cost_eur": { "MAD": 60 },
+  "destination": "GRU",
+  "entry_country": "Brazil",
+  "min_nights": 10,
+  "max_nights": 20,
+  "max_price_eur": 600,
+  "min_entry_stop_minutes": 120,
+  "months_ahead": 6,
+  "seconds_between_requests": 4,
+  "repeat_after_days": 7
+}

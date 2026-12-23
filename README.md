@@ -1,0 +1,28 @@
+# Cheap flight watch
+
+A script that looks for cheap return flights over the next months and shows only what is new or got cheaper since the last run.
+
+I wrote it for trips between Europe and Brazil. Search sites kept showing tickets I would not buy: two separate bookings, or 50 minutes to clear immigration and catch the next flight. The script drops those.
+
+## What it checks
+
+- One ticket for the whole trip, with no change of airport.
+- A stay between the minimum and maximum nights you set.
+- Enough time at the first stop inside the destination country.
+- A price limit that includes the cost of getting to each departure airport.
+
+## Run it
+
+You need Node 20.11 or later. There is nothing to install and no account to create.
+
+```bash
+node watch.mjs --dry-run
+```
+
+Edit `config.json` first. The values there are an example. A normal run, without `--dry-run`, saves what it showed in `state.json` so it does not repeat itself. I run mine twice a day from a scheduler.
+
+## Limits
+
+Prices come from Kiwi.com's public MCP server. It blocks fast requests, so searches are spaced out and a full run takes a few minutes. Check the final price and the luggage rules on the booking page before you pay.
+
+I built this with AI coding assistants.
